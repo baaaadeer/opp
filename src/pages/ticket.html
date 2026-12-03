@@ -37,7 +37,7 @@
           <h1>Тикет</h1>
           <p class="muted"></p>
         </div>
-        <a class="button" href="ticket-form.html">Редактировать</a>
+        <a class="button" href="ticket-form.html" hidden>Редактировать</a>
       </div>
 
       <div class="columns">
@@ -61,6 +61,14 @@
               </div>
             </div>
             <ul id="attachments"></ul>
+            <label id="attach-control" hidden>
+              Прикрепить файлы
+              <input type="file" id="attach-files" multiple>
+            </label>
+            <form id="attach-link" class="stack" hidden>
+              <label>Ссылка на коммит / MR<input type="url" required></label>
+              <button type="submit">Добавить ссылку</button>
+            </form>
           </section>
 
           <section class="stack">
@@ -91,6 +99,13 @@
             <dt>Дедлайн</dt>
             <dd>—</dd>
           </dl>
+          <div class="stack" id="ticket-actions" hidden>
+            <label>Ответственный<select id="ticket-assignee"></select></label>
+            <label id="assignment-reason" hidden>Причина переназначения<textarea></textarea></label>
+            <button type="button" id="assign-ticket">Переназначить</button>
+            <div class="actions" id="status-actions"></div>
+          </div>
+          <p class="error" id="ticket-error" role="alert"></p>
         </aside>
       </div>
     </main>
@@ -120,5 +135,8 @@
         </div>
       </div>
     </section>
+    <script defer src="../js/ticket-api.js"></script>
+    <script defer src="../js/ticket.js"></script>
+    <script defer src="/src/js/session.js"></script>
   </body>
 </html>

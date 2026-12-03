@@ -32,7 +32,7 @@ public class UserController {
 
     @GetMapping("/users")
     public List<UserSummary> findUsers(@RequestParam(defaultValue = "") String search, HttpServletRequest request) {
-        if (currentUser(request).getRole() != User.Role.TEAM_LEAD) {
+        if (!currentUser(request).getRole().allows(User.Role.TEAM_LEAD)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN);
         }
         return users.findTop20ByNameContainingIgnoreCaseOrderByNameAscIdAsc(search.strip()).stream()

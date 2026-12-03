@@ -23,11 +23,19 @@ services:
       db:
         condition: service_healthy
     environment:
+      SPRING_WEB_RESOURCES_STATIC_LOCATIONS: file:/frontend/
       DB_URL: jdbc:postgresql://db:5432/bugtracker
       DB_USER: ${DB_USER:-bugtracker}
       DB_PASSWORD: ${DB_PASSWORD:-bugtracker}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-123}
+    volumes:
+      - ./index.html:/frontend/index.html:ro
+      - ./login.html:/frontend/login.html:ro
+      - ./login.js:/frontend/login.js:ro
+      - ./src:/frontend/src:ro
+      - ./svg:/frontend/svg:ro
     ports:
-      - "${APP_PORT:-8081}:8081"
+      - "127.0.0.1:${APP_PORT:-8081}:8081"
 
 volumes:
   db-data:
