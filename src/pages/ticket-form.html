@@ -107,9 +107,9 @@
         <div class="panel actions">
           <a class="button danger" href="#delete">Удалить черновик</a>
           <a class="button" href="../../index.html">Отмена</a>
-          <button class="primary" type="button">Сохранить</button>
+          <button class="primary" id="save-ticket" type="button">Сохранить</button>
         </div>
-        <p class="error" role="alert"></p>
+        <p class="error" id="ticket-project-error" role="alert"></p>
       </div>
     </main>
 
@@ -157,5 +157,8 @@
         </div>
       </div>
     </section>
+    <script defer src="../js/ticket-api.js"></script>
+    <script defer src="../js/ticket-form.js"></script>
+    <script defer src="/src/js/session.js"></script>
   </body>
 </html>

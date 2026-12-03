@@ -41,6 +41,14 @@ public class User {
         this.passwordHash = passwordHash;
     }
 
+    public User(UUID id, String name, Role role, String email, String passwordHash) {
+        this.id = id;
+        this.name = name;
+        this.role = role;
+        this.email = email;
+        this.passwordHash = passwordHash;
+    }
+
     public UUID getId() {
         return id;
     }
@@ -62,6 +70,14 @@ public class User {
     }
 
     public enum Role {
-        TEAM_LEAD, DEVELOPER, TESTER
+        TEAM_LEAD, DEVELOPER, TESTER, SUPERUSER;
+
+        public boolean allows(Role required) {
+            return this == required || managesAllRoles();
+        }
+
+        public boolean managesAllRoles() {
+            return this == TEAM_LEAD || this == SUPERUSER;
+        }
     }
 }

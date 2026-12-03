@@ -61,7 +61,8 @@ public class TicketController {
         }
         var sort = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.asc("id.projectId"), Sort.Order.asc("id.number"));
         var result = tickets.findAll(
-                matchingTickets(userId, ticketScope, search.strip().toLowerCase(Locale.ROOT), projectId,
+                matchingTickets(userId, ticketScope == TicketScope.DRAFTS && access.canManageDrafts(userId),
+                        ticketScope, search.strip().toLowerCase(Locale.ROOT), projectId,
                         status, priority, assigneeId),
                 PageRequest.of(page, size, sort)
         );
@@ -93,7 +94,7 @@ public class TicketController {
     }
 
     private Specification<Ticket> matchingTickets(
-            UUID userId, TicketScope scope, String search, UUID projectId,
+            UUID userId, boolean canManageDrafts, TicketScope scope, String search, UUID projectId,
             Ticket.Status status, Ticket.Priority priority, UUID assigneeId
     ) {
         return (ticket, query, cb) -> {
@@ -112,7 +113,7 @@ public class TicketController {
             } else {
                 filters.add(cb.notEqual(ticket.get("status"), Ticket.Status.DRAFT));
             }
-            if (scope == TicketScope.DRAFTS || scope == TicketScope.CREATED_BY_ME) {
+            if ((scope == TicketScope.DRAFTS && !canManageDrafts) || scope == TicketScope.CREATED_BY_ME) {
                 filters.add(cb.equal(ticket.get("creatorId"), userId));
             }
             if (scope == TicketScope.ASSIGNED_TO_ME) {

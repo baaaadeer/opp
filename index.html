@@ -26,7 +26,7 @@
         <p class="muted">Баги проектов, в которых вы участвуете</p>
       </div>
 
-      <a class="button primary" href="src/pages/ticket-form.html">＋ Создать тикет</a>
+      <a class="button primary" href="src/pages/ticket-form.html" data-permission="createTicket" hidden>＋ Создать тикет</a>
     </div>
 
     <div class="tabs" role="group">
@@ -105,6 +105,9 @@
       </div>
     </div>
   </section>
+  <script defer src="src/js/ticket-api.js"></script>
+  <script defer src="src/js/ticket-list.js"></script>
+  <script defer src="/src/js/session.js"></script>
 </body>
 
 </html>
