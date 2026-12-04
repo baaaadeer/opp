@@ -2,22 +2,28 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Вход в БагТрекер</title>
   <link rel="stylesheet" href="/src/styles/main.css">
   <script src="/login.js" defer></script>
 </head>
-<body>
-  <main>
+<body class="login-body">
+  <main class="login-panel">
+    <span class="logo"><img src="/svg/icon.svg" alt=""></span>
     <h1>Вход в БагТрекер</h1>
-    <form id="login">
-      <label>Email
-        <input type="email" name="email" autocomplete="username" required>
-      </label>
+    <p class="muted">Трекинг багов студенческих проектов</p>
+    <form id="login" class="stack">
+      <label>Email<input type="email" name="email" autocomplete="username" maxlength="320" placeholder="name@example.edu" required></label>
       <label>Пароль
-        <input type="password" name="password" autocomplete="current-password" required>
+        <span class="field-icon">
+          <svg class="icon" aria-hidden="true" fill="none" stroke="currentColor"><use href="/svg/ui-icons.svg#lock"></use></svg>
+          <input type="password" name="password" autocomplete="current-password" maxlength="72" required>
+        </span>
       </label>
-      <button type="submit">Войти</button>
+      <p class="error" role="alert"></p>
+      <button type="submit" class="primary">Войти</button>
     </form>
+    <p class="login-help">Нет доступа? Обратитесь к тимлиду проекта</p>
   </main>
 </body>
 </html>

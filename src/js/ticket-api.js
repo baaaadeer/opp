@@ -22,16 +22,8 @@ function ticketLink(project, number) {
   return '?projectId=' + encodeURIComponent(project) + '&number=' + number;
 }
 
-async function requestApi(url, method = 'GET', data) {
-  const response = await fetch(url, {
-    method,
-    headers: data ? { 'Content-Type': 'application/json' } : {},
-    body: data ? JSON.stringify(data) : undefined
-  });
-  if (!response.ok) throw new Error();
-  if (response.status === 204) return;
-  const contentType = response.headers.get('content-type');
-  return contentType?.includes('application/json') ? response.json() : response.text();
+function requestApi(url, method = 'GET', data) {
+  return apiRequest(url, method, data);
 }
 
 function developerOptions(members) {

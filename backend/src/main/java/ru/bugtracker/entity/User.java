@@ -65,6 +65,12 @@ public class User {
         return email;
     }
 
+    public void updateProfile(String name, String email, String passwordHash) {
+        this.name = name;
+        this.email = email;
+        this.passwordHash = passwordHash;
+    }
+
     public String passwordHash() {
         return passwordHash;
     }
