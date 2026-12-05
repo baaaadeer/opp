@@ -1,77 +1,57 @@
 <!doctype html>
 <html lang="ru">
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Проект — БагТрекер</title>
-    <link rel="stylesheet" href="../styles/main.css">
-
-    <script defer src="/src/js/session.js"></script>
-    <script defer src="../js/project.js"></script>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Проект — БагТрекер</title>
+  <link rel="stylesheet" href="/src/styles/main.css">
+  <link rel="stylesheet" href="/src/styles/catalog.css">
+  <script defer src="/src/js/session.js"></script>
+  <script defer src="/src/js/ticket-api.js"></script>
+  <script defer src="/src/js/projects-ui.js"></script>
+  <script defer src="/src/js/project.js"></script>
 </head>
-
-  <body>
-    <a class="skip" href="#main">К содержимому</a>
-
-    <header>
-      <a class="brand" href="../../index.html">
-        <span class="logo">
-          <img src="../../svg/icon.svg" alt="">
-        </span>
-        БагТрекер
-      </a>
-
-      <nav>
-        <a href="../../index.html">Тикеты</a>
-        <a href="projects.html" class="active" aria-current="page">Проекты</a>
-      </nav>
-
-      <div class="account"></div>
-    </header>
-
-    <main id="main" class="container" tabindex="-1">
-      <a class="back" href="projects.html">‹ Проекты</a>
-
-      <div class="heading">
-        <div>
-          <h1>Проект</h1>
-          <p class="muted"></p>
-        </div>
-      </div>
-
-      <div class="columns">
-        <section class="panel">
-          <h2>Версии проекта</h2>
-
-          <div>
-            <div class="empty">
-              <span class="empty-symbol" aria-hidden="true">◇</span>
-              <p>Версий пока нет</p>
-            </div>
-          </div>
-          <table id="versions-table" hidden>
-            <thead>
-              <tr>
-                <th scope="col">Версия</th>
-                <th scope="col">Статус</th>
-              </tr>
-            </thead>
+<body>
+  <a class="skip" href="#main">К содержимому</a>
+  <header>
+    <a class="brand" href="/index.html"><span class="logo"><img src="/svg/icon.svg" alt=""></span>БагТрекер</a>
+    <nav><a href="/index.html">Тикеты</a><a href="projects.html" class="active" aria-current="page">Проекты</a></nav>
+    <div class="account"></div>
+  </header>
+  <main id="main" class="container" tabindex="-1">
+    <a class="back" href="projects.html"><svg class="icon" aria-hidden="true" fill="none" stroke="currentColor"><use href="/svg/ui-icons.svg#left"></use></svg>Проекты</a>
+    <div class="heading project-heading">
+      <div><h1>Проект</h1><p class="muted" id="project-description"></p></div>
+      <button type="button" id="edit-project" hidden>Редактировать</button>
+    </div>
+    <p class="error" id="project-error" role="alert"></p>
+    <div class="project-stats" id="project-stats"></div>
+    <div class="columns">
+      <section class="panel">
+        <h2>Версии проекта</h2>
+        <div class="versions-wrap">
+          <table class="versions-table">
+            <thead><tr><th>Версия</th><th>Статус</th><th>Дата релиза</th><th>Исправлений</th><th></th></tr></thead>
             <tbody id="versions"></tbody>
           </table>
-        </section>
-
-        <aside class="panel">
-          <h2>Участники</h2>
-
-          <div>
-            <div class="empty">
-              <span class="empty-symbol" aria-hidden="true">◇</span>
-              <p>Участников пока нет</p>
-            </div>
-          </div>
-          <ul id="members"></ul>
-        </aside>
-      </div>
-    </main>
-  </body>
+        </div>
+        <div id="version-controls" hidden>
+          <form id="version-form" class="inline-form version-add">
+            <input name="number" maxlength="50" placeholder="Номер новой версии, например 1.5.0" aria-label="Номер новой версии" required>
+            <button class="primary" type="submit">Добавить версию</button>
+          </form>
+          <p class="version-help">Выпущенную версию нельзя изменить: исправления после релиза попадают в следующую версию</p>
+        </div>
+      </section>
+      <aside class="panel">
+        <h2 id="member-title">Участники</h2>
+        <ul class="member-list" id="members"></ul>
+        <form id="member-form" class="inline-form" hidden>
+          <select name="userId" aria-label="Добавить участника" required><option value="">Добавить участника</option></select>
+          <button type="submit" aria-label="Добавить участника">＋</button>
+        </form>
+      </aside>
+    </div>
+  </main>
+</body>
 </html>

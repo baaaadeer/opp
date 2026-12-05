@@ -7,6 +7,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import ru.bugtracker.entity.ProjectMember;
 import ru.bugtracker.entity.Ticket;
+import ru.bugtracker.entity.User;
 import ru.bugtracker.repository.ProjectRepository;
 import ru.bugtracker.repository.TicketRepository;
 import ru.bugtracker.repository.UserRepository;
@@ -62,7 +65,7 @@ public class TicketController {
         var sort = Sort.by(Sort.Order.desc("createdAt"), Sort.Order.asc("id.projectId"), Sort.Order.asc("id.number"));
         var result = tickets.findAll(
                 matchingTickets(userId, ticketScope == TicketScope.DRAFTS && access.canManageDrafts(userId),
-                        ticketScope, search.strip().toLowerCase(Locale.ROOT), projectId,
+                        ticketScope, normalizeSearch(search), projectId,
                         status, priority, assigneeId),
                 PageRequest.of(page, size, sort)
         );
@@ -70,14 +73,40 @@ public class TicketController {
         var assigneeIds = result.stream().map(Ticket::getAssigneeId).filter(Objects::nonNull).distinct().toList();
         var projectNames = projects.findAllById(projectIds).stream()
                 .collect(toMap(project -> project.getId(), project -> project.getName()));
-        var assigneeNames = users.findAllById(assigneeIds).stream()
-                .collect(toMap(user -> user.getId(), user -> user.getName()));
+        var assignees = users.findAllById(assigneeIds).stream()
+                .collect(toMap(User::getId, user -> user));
         var items = result.stream().map(ticket -> new TicketListItem(
                 ticket.getId().projectId(), ticket.getId().number(), ticket.getTitle(), ticket.getStatus(),
                 ticket.getPriority(), projectNames.get(ticket.getId().projectId()), ticket.getVersionNumber(),
-                ticket.getAssigneeId(), assigneeNames.get(ticket.getAssigneeId()), ticket.getDeadline()
+                ticket.getAssigneeId(),
+                assignees.containsKey(ticket.getAssigneeId()) ? assignees.get(ticket.getAssigneeId()).getName() : null,
+                ticket.getDeadline(),
+                assignees.containsKey(ticket.getAssigneeId()) ? assignees.get(ticket.getAssigneeId()).getRole() : null
         )).toList();
         return new TicketPage(items, page, size, result.getTotalElements());
+    }
+
+    @GetMapping("/tickets/counts")
+    public Map<String, Long> counts(
+            @RequestParam(defaultValue = "") String search,
+            @RequestParam(required = false) UUID projectId,
+            @RequestParam(required = false) Ticket.Status status,
+            @RequestParam(required = false) Ticket.Priority priority,
+            @RequestParam(required = false) UUID assigneeId,
+            HttpServletRequest request) {
+        UUID userId = access.currentUserId(request);
+        boolean managesDrafts = access.canManageDrafts(userId);
+        Map<String, Long> counts = new LinkedHashMap<>();
+        for (TicketScope scope : TicketScope.values()) {
+            counts.put(scope.key, tickets.count(matchingTickets(userId,
+                    scope == TicketScope.DRAFTS && managesDrafts, scope, normalizeSearch(search),
+                    projectId, status, priority, assigneeId)));
+        }
+        return counts;
+    }
+
+    private static String normalizeSearch(String search) {
+        return search.strip().toLowerCase(Locale.ROOT);
     }
 
     @GetMapping("/projects/{projectId}/tickets/{ticketNumber}")
@@ -119,6 +148,15 @@ public class TicketController {
             if (scope == TicketScope.ASSIGNED_TO_ME) {
                 filters.add(cb.equal(ticket.get("assigneeId"), userId));
             }
+            if (scope == TicketScope.UNASSIGNED) {
+                filters.add(cb.isNull(ticket.get("assigneeId")));
+            }
+            if (scope == TicketScope.ACTIVE || scope == TicketScope.UNASSIGNED || scope == TicketScope.OVERDUE) {
+                filters.add(cb.notEqual(ticket.get("status"), Ticket.Status.CLOSED));
+            }
+            if (scope == TicketScope.OVERDUE) {
+                filters.add(cb.lessThan(ticket.<Instant>get("deadline"), Instant.now()));
+            }
             if (projectId != null) {
                 filters.add(cb.equal(key.get("projectId"), projectId));
             }
@@ -134,7 +172,7 @@ public class TicketController {
             if (!search.isEmpty()) {
                 filters.add(cb.or(
                         cb.gt(cb.locate(cb.lower(ticket.get("title")), search), 0),
-                        cb.gt(cb.locate(key.get("number").cast(String.class), search), 0)
+                        cb.gt(cb.locate(cb.concat("bt-", key.get("number").cast(String.class)), search), 0)
                 ));
             }
             return cb.and(filters.toArray(Predicate[]::new));
@@ -142,16 +180,20 @@ public class TicketController {
     }
 
     private enum TicketScope {
-        ALL, CREATED_BY_ME, ASSIGNED_TO_ME, DRAFTS;
+        ALL("all"), CREATED_BY_ME("createdByMe"), ASSIGNED_TO_ME("assignedToMe"),
+        DRAFTS("drafts"), ACTIVE("active"), UNASSIGNED("unassigned"), OVERDUE("overdue");
+
+        final String key;
+
+        TicketScope(String key) {
+            this.key = key;
+        }
 
         static TicketScope parse(String value) {
-            return switch (value) {
-                case "all" -> ALL;
-                case "createdByMe" -> CREATED_BY_ME;
-                case "assignedToMe" -> ASSIGNED_TO_ME;
-                case "drafts" -> DRAFTS;
-                default -> throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown ticket scope");
-            };
+            for (TicketScope scope : values()) {
+                if (scope.key.equals(value)) return scope;
+            }
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown ticket scope");
         }
     }
 
@@ -160,7 +202,7 @@ public class TicketController {
 
     public record TicketListItem(
             UUID projectId, int number, String title, Ticket.Status status, Ticket.Priority priority,
-            String projectName, String versionNumber, UUID assigneeId, String assigneeName, Instant deadline
+            String projectName, String versionNumber, UUID assigneeId, String assigneeName, Instant deadline, User.Role assigneeRole
     ) {
     }
 

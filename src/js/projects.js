@@ -1,81 +1,66 @@
-const form = document.querySelector('#project-form');
-const formError = form.querySelector('[role=alert]');
 const list = document.querySelector('#project-list');
-const empty = list.firstElementChild;
-const submit = form.querySelector('[type=submit]');
+const errorNode = document.querySelector('#project-error');
+
+function projectCard(project) {
+  const card = element('a', 'panel project-card');
+  card.href = 'project.html?id=' + encodeURIComponent(project.id);
+  const title = element('div', 'project-card-top');
+  const folder = element('span', 'folder-tile');
+  folder.append(icon('folder'));
+  const identity = element('div');
+  identity.append(element('h2', 'project-card-title', project.project_name),
+    element('p', 'project-card-description', project.description || 'Без описания'));
+  title.append(folder, identity);
+
+  const metrics = element('div', 'project-metrics');
+  const version = element('div');
+  version.append(element('small', '', 'Последняя версия'), badge(latestVersion(project.versions || [])?.number || '—', '', false));
+  const open = element('div');
+  const counts = project.statusCounts || {};
+  const active = (counts.OPEN || 0) + (counts.IN_PROGRESS || 0) + (counts.IN_REVIEW || 0);
+  open.append(element('small', '', 'Открытых тикетов'), element('strong', active >= 5 ? 'danger-count' : '', active),
+    element('span', 'subtle', ' · версий ' + (project.versions || []).length));
+  metrics.append(version, open);
+
+  const bottom = element('div', 'project-card-bottom');
+  const group = element('div', 'avatar-group');
+  const members = project.members || [];
+  for (const member of members.slice(0,4)) {
+    const item = avatar(member.name, member.role, 'sm');
+    item.title = member.name;
+    group.append(item);
+  }
+  if (members.length > 4) group.append(element('span', 'avatar avatar-sm', '+' + (members.length - 4)));
+  const link = element('span', 'project-open', 'Открыть');
+  link.append(icon('right'));
+  bottom.append(group, link);
+  card.append(title, metrics, bottom);
+  return card;
+}
 
 async function loadProjects() {
+  setError(errorNode, null);
   try {
-    const response = await fetch('/api/v1/projects');
-    if (!response.ok) throw new Error();
-    const projects = await response.json();
+    const projects = await apiRequest('/api/v1/projects');
     list.replaceChildren();
-    if (!projects.length) list.append(empty);
-    for (const project of projects) {
-      const row = document.createElement('p');
-      const link = document.createElement('a');
-      link.href = 'project.html?id=' + encodeURIComponent(project.id);
-      link.textContent = project.project_name;
-      row.append(link);
-      list.append(row);
+    if (!projects.length) {
+      const panel = element('div', 'panel');
+      panel.style.gridColumn = '1 / -1';
+      panel.append(emptyState('Проектов пока нет'));
+      list.append(panel);
     }
-  } catch {
-    return;
-  }
+    for (const project of projects) list.append(projectCard(project));
+  } catch (error) { setError(errorNode, error); }
 }
 
-async function loadMembers() {
-  if (location.hash !== '#project') return;
-  const select = form.elements.memberId;
-  try {
-    const response = await fetch('/api/v1/users');
-    if (!response.ok) throw new Error();
-    const members = await response.json();
-    const selected = select.value;
-    select.replaceChildren(new Option('Не выбрано', ''));
-    for (const member of members) select.add(new Option(member.name, member.id));
-    if (members.some(member => member.id === selected)) select.value = selected;
-  } catch {
-    return;
+async function initialize() {
+  const user = await sessionReady;
+  if (!user) return;
+  if (rolePermissions(user.role).lead) {
+    document.querySelector('#projects-subtitle').textContent =
+      'Проекты, в которых вы участвуете. Управляйте версиями и участниками своих проектов';
+    document.querySelector('#create-project').addEventListener('click', () => openCreateProject(user, loadProjects));
   }
+  await loadProjects();
 }
-
-form.addEventListener('invalid', () => {
-  formError.textContent = 'Укажите название проекта и начальную версию, например 1.0.';
-}, true);
-
-form.addEventListener('input', () => {
-  formError.textContent = '';
-});
-
-form.addEventListener('submit', async event => {
-  event.preventDefault();
-  formError.textContent = '';
-  submit.disabled = true;
-  const fields = new FormData(form);
-  try {
-    const response = await fetch('/api/v1/projects', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({
-        name: fields.get('name').trim(),
-        description: fields.get('description'),
-        version: fields.get('version').trim(),
-        memberId: fields.get('memberId') || null
-      })
-    });
-    if (!response.ok) return;
-    form.reset();
-    location.hash = 'main';
-    await loadProjects();
-  } catch {
-    return;
-  } finally {
-    submit.disabled = false;
-  }
-});
-
-window.addEventListener('hashchange', loadMembers);
-document.querySelector('[data-permission=createProject]').addEventListener('click',loadMembers);
-loadProjects();
-loadMembers();
+initialize();

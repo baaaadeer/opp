@@ -9,7 +9,8 @@ const statusNames = {
 const priorityNames = {
   LOW: 'Низкий',
   MEDIUM: 'Средний',
-  HIGH: 'Высокий'
+  HIGH: 'Высокий',
+  CRITICAL: 'Критический'
 };
 const ASSIGNEE_ROLES = ['DEVELOPER', 'TEAM_LEAD', 'SUPERUSER'];
 
@@ -38,6 +39,20 @@ async function uploadTicketFiles(endpoint, files) {
   for (const file of files) {
     data.append('files', file);
   }
-  const response = await fetch(endpoint + '/attachments', { method: 'POST', body: data });
-  if (!response.ok) throw new Error();
+  await apiRequest(endpoint + '/attachments', 'POST', data);
+}
+
+function statusBadge(status) {
+  return badge(statusNames[status] || status, status);
+}
+
+function priorityLabel(priority) {
+  return priority
+    ? element('span', 'priority-label ' + priority.toLowerCase(), priorityNames[priority] || priority)
+    : element('span', 'subtle', '—');
+}
+
+function overdue(ticket) {
+  return ticket.deadline && !['CLOSED', 'DRAFT'].includes(ticket.status)
+    && new Date(ticket.deadline).getTime() < Date.now();
 }

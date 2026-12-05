@@ -2,9 +2,8 @@ package ru.bugtracker.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.util.Locale;
+import java.util.Collections;
 import java.util.UUID;
 import org.springframework.http.*;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -12,16 +11,24 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
+import ru.bugtracker.entity.User;
+import ru.bugtracker.repository.UserRepository;
+import ru.bugtracker.service.TicketAttachmentService;
 
 @RestController
 @RequestMapping("/api/v1/projects/{projectId}/tickets/{ticketNumber}/attachments")
 public class AttachmentUploadController {
     private final ReadAccess access;
     private final JdbcTemplate db;
+    private final UserRepository users;
+    private final TicketAttachmentService attachments;
 
-    AttachmentUploadController(ReadAccess access, JdbcTemplate db) {
+    AttachmentUploadController(ReadAccess access, JdbcTemplate db, UserRepository users,
+                               TicketAttachmentService attachments) {
         this.access = access;
         this.db = db;
+        this.users = users;
+        this.attachments = attachments;
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -29,21 +36,8 @@ public class AttachmentUploadController {
     @Transactional(rollbackFor = IOException.class)
     public void upload(@PathVariable UUID projectId, @PathVariable int ticketNumber,
                        @RequestParam("files") MultipartFile[] files, HttpServletRequest request) throws IOException {
-        int number = nextNumber(projectId, ticketNumber, request);
-        for (var file : files) {
-            String name = file.getOriginalFilename();
-            if (name == null || name.isBlank() || name.length() > 300 || file.isEmpty()
-                    || name.codePoints().anyMatch(Character::isISOControl)) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-            }
-            String extension = name.toLowerCase(Locale.ROOT);
-            String type = extension.endsWith(".log") ? "LOG"
-                    : extension.matches(".*\\.(png|jpe?g|gif|webp)$") ? "SCREENSHOT" : "FILE";
-            db.update("""
-                    INSERT INTO attachments (project_id,ticket_number,number,name,type,file_key,file_content)
-                    VALUES (?,?,?,?,?,?,?)
-                    """, projectId, ticketNumber, number++, name, type, UUID.randomUUID().toString(), file.getBytes());
-        }
+        UUID actor = lockWritableTicket(projectId, ticketNumber, request);
+        attachments.addFiles(projectId, ticketNumber, null, actor, files);
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -51,30 +45,42 @@ public class AttachmentUploadController {
     @Transactional
     public void addLink(@PathVariable UUID projectId, @PathVariable int ticketNumber,
                         @RequestBody CommitLink input, HttpServletRequest request) {
-        String url = input.url() == null ? "" : input.url().strip();
-        try {
-            var uri = URI.create(url);
-            if (url.length() > 2000 || uri.getHost() == null
-                    || !("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))) {
-                throw new IllegalArgumentException();
-            }
-        } catch (IllegalArgumentException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
-        }
-        db.update("""
-                INSERT INTO attachments (project_id,ticket_number,number,name,type,url)
-                VALUES (?,?,?,?,'COMMIT_LINK',?)
-                """, projectId, ticketNumber, nextNumber(projectId,ticketNumber,request), "Коммит / MR", url);
+        UUID actor = lockWritableTicket(projectId, ticketNumber, request);
+        attachments.addLinks(projectId, ticketNumber, null, actor, Collections.singletonList(input.url()));
     }
 
-    private int nextNumber(UUID projectId, int ticketNumber, HttpServletRequest request) {
-        access.requireVisibleTicket(access.currentUserId(request), projectId, ticketNumber);
-        String status = db.queryForObject("SELECT status FROM tickets WHERE project_id=? AND number=? FOR UPDATE",
+    @DeleteMapping("/{number}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    public void delete(@PathVariable UUID projectId, @PathVariable int ticketNumber,
+                       @PathVariable int number, HttpServletRequest request) {
+        UUID actor = lockWritableTicket(projectId, ticketNumber, request);
+        var ticket = db.queryForMap("SELECT status,creator_id,assignee_id FROM tickets WHERE project_id=? AND number=?",
+                projectId, ticketNumber);
+        User.Role role = users.findById(actor).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED)).getRole();
+        String status = (String) ticket.get("status");
+        boolean allowed = switch (status) {
+            case "DRAFT", "OPEN" -> actor.equals(ticket.get("creator_id")) || role.managesAllRoles();
+            case "IN_PROGRESS" -> actor.equals(ticket.get("assignee_id")) && role.allows(User.Role.DEVELOPER)
+                    || role.managesAllRoles();
+            default -> false;
+        };
+        if (!allowed) throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        if (db.update("""
+                DELETE FROM attachments WHERE project_id=? AND ticket_number=? AND number=? AND fix_number IS NULL
+                """, projectId, ticketNumber, number) == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Нельзя удалить вложение истории исправлений");
+        }
+    }
+
+    private UUID lockWritableTicket(UUID projectId, int ticketNumber, HttpServletRequest request) {
+        UUID actor = access.currentUserId(request);
+        access.requireVisibleTicket(actor, projectId, ticketNumber);
+        var statuses = db.queryForList("SELECT status FROM tickets WHERE project_id=? AND number=? FOR UPDATE",
                 String.class, projectId, ticketNumber);
-        if ("CLOSED".equals(status)) throw new ResponseStatusException(HttpStatus.CONFLICT);
-        return db.queryForObject("""
-                SELECT coalesce(max(number),0)+1 FROM attachments WHERE project_id=? AND ticket_number=?
-                """, Integer.class, projectId, ticketNumber);
+        if (statuses.isEmpty()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        if ("CLOSED".equals(statuses.getFirst())) throw new ResponseStatusException(HttpStatus.CONFLICT);
+        return actor;
     }
 
     public record CommitLink(String url) {}
@@ -89,8 +95,7 @@ public class AttachmentUploadController {
                 """, rs -> {
             if (!rs.next()) throw new ResponseStatusException(HttpStatus.NOT_FOUND);
             var disposition = ContentDisposition.attachment()
-                    .filename(rs.getString("name"), StandardCharsets.UTF_8)
-                    .build();
+                    .filename(rs.getString("name"), StandardCharsets.UTF_8).build();
             return ResponseEntity.ok().contentType(MediaType.APPLICATION_OCTET_STREAM)
                     .header(HttpHeaders.CONTENT_DISPOSITION, disposition.toString())
                     .body(rs.getBytes("file_content"));

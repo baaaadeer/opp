@@ -137,6 +137,6 @@ public class Ticket {
     }
 
     public enum Priority {
-        LOW, MEDIUM, HIGH
+        LOW, MEDIUM, HIGH, CRITICAL
     }
 }

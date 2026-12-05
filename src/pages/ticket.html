@@ -1,114 +1,65 @@
 <!doctype html>
 <html lang="ru">
-  <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Тикет — БагТрекер</title>
-    <link rel="stylesheet" href="../styles/main.css">
-    <script defer src="/src/js/session.js"></script>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Тикет — БагТрекер</title>
+  <link rel="stylesheet" href="/src/styles/main.css">
+  <link rel="stylesheet" href="/src/styles/ticket.css">
+  <script defer src="/src/js/session.js"></script>
+  <script defer src="/src/js/ticket-api.js"></script>
+  <script defer src="/src/js/ticket-ui.js"></script>
+  <script defer src="/src/js/ticket.js"></script>
 </head>
-
-  <body>
-    <a class="skip" href="#main">К содержимому</a>
-
-    <header>
-      <a class="brand" href="../../index.html">
-        <span class="logo">
-          <img src="../../svg/icon.svg" alt="">
-        </span>
-        БагТрекер
-      </a>
-
-      <nav>
-        <a href="../../index.html" class="active" aria-current="page">Тикеты</a>
-        <a href="projects.html">Проекты</a>
-      </nav>
-
-      <div class="account"></div>
-    </header>
-
-    <main id="main" class="container" tabindex="-1">
-      <a class="back" href="../../index.html">‹ Тикеты</a>
-
-      <div class="heading">
-        <div>
-          <span class="badge"></span>
-          <h1>Тикет</h1>
-          <p class="muted"></p>
-        </div>
-        <a class="button" href="ticket-form.html" hidden>Редактировать</a>
+<body>
+  <a class="skip" href="#main">К содержимому</a>
+  <header>
+    <a class="brand" href="/index.html"><span class="logo"><img src="/svg/icon.svg" alt=""></span>БагТрекер</a>
+    <nav><a href="/index.html" class="active" aria-current="page">Тикеты</a><a href="projects.html">Проекты</a></nav>
+    <div class="account"></div>
+  </header>
+  <main id="main" class="container" tabindex="-1">
+    <a class="back" href="/index.html"><svg class="icon" aria-hidden="true" fill="none" stroke="currentColor"><use href="/svg/ui-icons.svg#left"></use></svg>Тикеты</a>
+    <div class="heading ticket-heading">
+      <div>
+        <div id="ticket-meta" class="ticket-meta"></div>
+        <h1 id="ticket-title" class="ticket-title">Тикет</h1>
+        <p class="muted" id="ticket-subtitle"></p>
       </div>
-
-      <div class="columns">
-        <div class="stack">
-          <section class="panel">
-            <h2>Описание</h2>
-            <p class="multiline"></p>
-            <h3>Шаги воспроизведения</h3>
-            <p class="multiline"></p>
-            <h3>Ожидаемый результат</h3>
-            <p class="multiline"></p>
-          </section>
-
-          <section class="panel">
-            <h2>Вложения</h2>
-
-            <div>
-              <div class="empty">
-                <span class="empty-symbol" aria-hidden="true">◇</span>
-                <p>Вложений пока нет</p>
-              </div>
-            </div>
-            <ul id="attachments"></ul>
-            <label id="attach-control" hidden>
-              Прикрепить файлы
-              <input type="file" id="attach-files" multiple>
-            </label>
-            <form id="attach-link" class="stack" hidden>
-              <label>Ссылка на коммит / MR<input type="url" required></label>
-              <button type="submit">Добавить ссылку</button>
-            </form>
-          </section>
-
-          <section class="stack">
-            <h2>История исправлений</h2>
-
-            <div>
-              <div class="empty">
-                <span class="empty-symbol" aria-hidden="true">◇</span>
-                <p>Исправлений пока нет</p>
-              </div>
-            </div>
-          </section>
-        </div>
-
-        <aside class="panel">
-          <h2>Детали</h2>
-          <dl>
-            <dt>Статус</dt>
-            <dd>—</dd>
-            <dt>Приоритет</dt>
-            <dd>—</dd>
-            <dt>Проект</dt>
-            <dd>—</dd>
-            <dt>Найден в версии</dt>
-            <dd>—</dd>
-            <dt>Ответственный</dt>
-            <dd>—</dd>
-            <dt>Дедлайн</dt>
-            <dd>—</dd>
-          </dl>
-          <div class="stack" id="ticket-actions" hidden>
-            <label>Ответственный<select id="ticket-assignee"></select></label>
-            <label id="assignment-reason" hidden>Причина переназначения<textarea></textarea></label>
-            <button type="button" id="assign-ticket">Переназначить</button>
-            <div class="actions" id="status-actions"></div>
+      <div class="actions" id="ticket-actions"></div>
+    </div>
+    <p id="ticket-error" class="error" role="alert"></p>
+    <div class="columns ticket-columns" id="ticket-content" hidden>
+      <div class="stack">
+        <div class="ticket-notice-slot" id="ticket-notice"></div>
+        <div class="ticket-fix-slot" id="active-fix"></div>
+        <section class="panel description-panel">
+          <div class="description-block"><h2>Описание</h2><div id="description" class="multiline">—</div></div>
+          <div class="description-block"><h3>Шаги воспроизведения</h3><div id="steps">—</div></div>
+          <div class="description-block" id="expected-block"><h3>Ожидаемый результат</h3><p id="expected-result" class="multiline">—</p></div>
+        </section>
+        <section class="panel attachments-panel">
+          <div class="row">
+            <h2 id="attachments-title">Вложения</h2>
+            <button id="attach-button" type="button" hidden>Прикрепить</button>
+            <input type="file" id="attach-files" multiple hidden>
           </div>
-          <p class="error" id="ticket-error" role="alert"></p>
-        </aside>
+          <div id="attachments" class="file-grid"></div>
+          <p class="error" id="attachment-error" role="alert"></p>
+        </section>
+        <section class="ticket-history" id="history-section" hidden>
+          <h2>История исправлений</h2>
+          <div class="stack" id="fix-history"></div>
+        </section>
       </div>
-    </main>
-    <script defer src="../js/ticket-api.js"></script>
-    <script defer src="../js/ticket.js"></script>
-  </body>
+      <aside class="stack">
+        <section class="panel ticket-details">
+          <h2>Детали</h2>
+          <dl id="details"></dl>
+        </section>
+        <div class="ticket-notice-slot" id="assignment-notice"></div>
+      </aside>
+    </div>
+  </main>
+</body>
 </html>
