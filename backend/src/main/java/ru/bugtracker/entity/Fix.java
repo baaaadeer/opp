@@ -40,11 +40,18 @@ public class Fix {
     @Column(name = "developer_id", nullable = false)
     private UUID developerId;
 
-    @Column(name = "version_number", nullable = false, length = 50)
+    @Column(name = "version_number", length = 50)
     private String versionNumber;
 
     @Column(name = "reviewer_id")
     private UUID reviewerId;
+
+    @Column(name = "legacy_submission", nullable = false)
+    private boolean legacySubmission;
+
+    public boolean isLegacySubmission() {
+        return legacySubmission;
+    }
 
     protected Fix() {
     }

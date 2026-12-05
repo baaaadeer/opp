@@ -4,13 +4,10 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.web.bind.annotation.*;
 import ru.bugtracker.entity.Attachment;
 import ru.bugtracker.entity.Fix;
-import ru.bugtracker.repository.AttachmentRepository;
 import ru.bugtracker.repository.FixRepository;
 
 @RestController
@@ -18,12 +15,12 @@ import ru.bugtracker.repository.FixRepository;
 public class TicketResourcesController {
 
     private final FixRepository fixes;
-    private final AttachmentRepository attachments;
+    private final JdbcTemplate db;
     private final ReadAccess access;
 
-    TicketResourcesController(FixRepository fixes, AttachmentRepository attachments, ReadAccess access) {
+    TicketResourcesController(FixRepository fixes, JdbcTemplate db, ReadAccess access) {
         this.fixes = fixes;
-        this.attachments = attachments;
+        this.db = db;
         this.access = access;
     }
 
@@ -36,7 +33,7 @@ public class TicketResourcesController {
                 .map(fix -> new FixDetails(
                         fix.getId().number(), fix.getDescription(), fix.getDeveloperId(), fix.getVersionNumber(),
                         fix.getCreatedAt(), fix.getSubmittedAt(), fix.getReviewResult(), fix.getReviewComment(),
-                        fix.getReviewerId(), fix.getReviewedAt()
+                        fix.getReviewerId(), fix.getReviewedAt(), fix.isLegacySubmission()
                 ))
                 .toList();
     }
@@ -46,21 +43,22 @@ public class TicketResourcesController {
             @PathVariable UUID projectId, @PathVariable int ticketNumber, HttpServletRequest request
     ) {
         access.requireVisibleTicket(access.currentUserId(request), projectId, ticketNumber);
-        return attachments.findAllByIdProjectIdAndIdTicketNumberOrderByIdNumber(projectId, ticketNumber).stream()
-                .map(attachment -> new AttachmentDetails(
-                        attachment.getId().number(), attachment.getName(), attachment.getType(),
-                        attachment.getAddedAt(), attachment.getUrl()
-                ))
-                .toList();
+        return db.query("""
+                SELECT number,name,type,added_at,url,fix_number,added_by,octet_length(file_content) AS size
+                FROM attachments WHERE project_id=? AND ticket_number=? ORDER BY number
+                """, (rs, row) -> new AttachmentDetails(rs.getInt("number"), rs.getString("name"),
+                Attachment.Type.valueOf(rs.getString("type")), rs.getTimestamp("added_at").toInstant(),
+                rs.getString("url"), rs.getObject("size", Integer.class),
+                rs.getObject("added_by", UUID.class), rs.getObject("fix_number", Integer.class)),
+                projectId, ticketNumber);
     }
 
     public record FixDetails(
             int number, String description, UUID developerId, String versionNumber, Instant createdAt,
             Instant submittedAt, Fix.ReviewResult reviewResult, String reviewComment, UUID reviewerId,
-            Instant reviewedAt
-    ) {
-    }
+            Instant reviewedAt, boolean legacySubmission
+    ) {}
 
-    public record AttachmentDetails(int number, String name, Attachment.Type type, Instant addedAt, String url) {
-    }
+    public record AttachmentDetails(int number, String name, Attachment.Type type, Instant addedAt,
+                                    String url, Integer size, UUID addedBy, Integer fixNumber) {}
 }
