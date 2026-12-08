@@ -18,10 +18,11 @@ import ru.bugtracker.repository.UserRepository;
 public class SessionController {
 
     private final UserRepository users;
-    private final BCryptPasswordEncoder passwords = new BCryptPasswordEncoder();
+    private final BCryptPasswordEncoder passwords;
 
-    public SessionController(UserRepository users) {
+    public SessionController(UserRepository users, BCryptPasswordEncoder passwords) {
         this.users = users;
+        this.passwords = passwords;
     }
 
     @PostMapping

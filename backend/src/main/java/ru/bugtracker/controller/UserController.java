@@ -14,13 +14,16 @@ import org.springframework.web.bind.annotation.RequestBody;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import ru.bugtracker.entity.User;
 import ru.bugtracker.repository.UserRepository;
+import ru.bugtracker.service.UserRegistrationService;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -28,10 +31,17 @@ public class UserController {
 
     private final UserRepository users;
     private final ReadAccess access;
+    private final UserRegistrationService registration;
+    private final BCryptPasswordEncoder passwordEncoder;
 
-    UserController(UserRepository users, ReadAccess access) {
+    UserController(UserRepository users,
+                   ReadAccess access,
+                   UserRegistrationService registration,
+                   BCryptPasswordEncoder passwordEncoder) {
         this.users = users;
         this.access = access;
+        this.registration = registration;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @GetMapping("/me")
@@ -49,8 +59,12 @@ public class UserController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Недопустимый пароль");
         }
         String email = update.email().strip().toLowerCase(Locale.ROOT);
+
+        // Allow a user to keep their own reserved email, but prevent taking another's
+        registration.checkDemoReservationForProfile(email, user.getId());
+
         String hash = password == null || password.isEmpty()
-                ? user.passwordHash() : new BCryptPasswordEncoder().encode(password);
+                ? user.passwordHash() : passwordEncoder.encode(password);
         user.updateProfile(update.name().strip(), email, hash);
         try {
             users.saveAndFlush(user);
@@ -58,6 +72,26 @@ public class UserController {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email уже используется");
         }
         return new Profile(user.getId(), user.getName(), user.getEmail(), user.getRole());
+    }
+
+    /**
+     * Self-registration endpoint — no authentication required.
+     * Role whitelist is enforced by {@link UserRegistrationService}.
+     */
+    @PostMapping("/users")
+    public ResponseEntity<Profile> register(@Valid @RequestBody RegistrationRequest body,
+                                            HttpServletRequest request) {
+        UserRegistrationService.RegistrationInput input =
+                new UserRegistrationService.RegistrationInput(
+                        body.name(),
+                        body.email(),
+                        body.password(),
+                        body.role()
+                );
+        User created = registration.create(input);
+        request.getSession(true).setAttribute("userId", created.getId());
+        Profile profile = new Profile(created.getId(), created.getName(), created.getEmail(), created.getRole());
+        return ResponseEntity.status(HttpStatus.CREATED).body(profile);
     }
 
     @GetMapping("/users")
@@ -78,6 +112,23 @@ public class UserController {
     public record ProfileUpdate(@NotBlank @Size(max = 200) String name,
                                 @NotBlank @Email @Size(max = 320) String email,
                                 @Size(max = 72) String password) {
+    }
+
+    public record RegistrationRequest(@NotBlank @Size(max = 200) String name,
+                                      @NotBlank @Email @Size(max = 320) String email,
+                                      @NotBlank @Size(min = 12) String password,
+                                      String rawRole) {
+
+        public User.Role role() {
+            if (rawRole == null || rawRole.isBlank()) {
+                return null;
+            }
+            try {
+                return User.Role.valueOf(rawRole.toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Неизвестная роль: " + rawRole);
+            }
+        }
     }
 
     public record Profile(UUID id, String name, String email, User.Role role) {
