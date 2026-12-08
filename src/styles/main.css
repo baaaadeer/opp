@@ -215,6 +215,17 @@ dialog::backdrop { background: rgba(31, 41, 55, .56); }
 .login-panel form { gap: 16px; }
 .login-panel form .primary { width: 100%; min-height: 44px; margin-top: 8px; }
 .login-panel .login-help { margin: 16px 0 0; font-size: 12px; color: var(--muted); text-align: center; }
+
+.login-panel .auth-switch { font-size: 13px; color: var(--secondary); }
+.auth-switch a { font-weight: 600; }
+.registration-panel { width: min(460px, 100%); }
+.registration-panel form { gap: 14px; }
+.registration-panel .registration-hint, .registration-panel .field-error { margin-top: 5px; }
+.registration-panel input[aria-invalid="true"], .registration-panel select[aria-invalid="true"] { border-color: var(--danger); }
+.registration-panel input[aria-invalid="true"]:focus, .registration-panel select[aria-invalid="true"]:focus { box-shadow: 0 0 0 2px #d6334b20; }
+.registration-panel select:invalid { color: var(--muted); }
+.registration-panel select option { color: var(--text); }
+.registration-panel form .primary { margin-top: 0; }
 @media (max-width: 1050px) {
   header { gap: 24px; }
   .filters { grid-template-columns: repeat(3,minmax(0,1fr)); }

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Регистрация — БагТрекер</title>
+  <link rel="stylesheet" href="/src/styles/main.css">
+  <script src="/src/js/register.js" defer></script>
+</head>
+<body class="login-body">
+  <main class="login-panel registration-panel">
+    <span class="logo"><img src="/svg/icon.svg" alt=""></span>
+    <h1>Регистрация в БагТрекере</h1>
+    <p class="muted">Создайте аккаунт для работы с тикетами</p>
+    <form id="register" class="stack" novalidate>
+      <div>
+        <label for="register-name">Имя <span class="required">*</span></label>
+        <input id="register-name" name="name" autocomplete="name" maxlength="200" placeholder="Имя и фамилия" aria-describedby="register-name-error" required>
+        <p class="error field-error" id="register-name-error"></p>
+      </div>
+      <div>
+        <label for="register-email">Email <span class="required">*</span></label>
+        <input id="register-email" type="email" name="email" autocomplete="username" maxlength="320" placeholder="name@example.edu" aria-describedby="register-email-error" required>
+        <p class="error field-error" id="register-email-error"></p>
+      </div>
+      <div>
+        <label for="register-role">Роль <span class="required">*</span></label>
+        <select id="register-role" name="rawRole" aria-describedby="register-role-error" required>
+          <option value="" disabled selected>Выберите роль</option>
+          <option value="TESTER">Тестировщик</option>
+          <option value="DEVELOPER">Разработчик</option>
+        </select>
+        <p class="error field-error" id="register-role-error"></p>
+      </div>
+      <div>
+        <label for="register-password">Пароль <span class="required">*</span></label>
+        <span class="field-icon">
+          <svg class="icon" aria-hidden="true" fill="none" stroke="currentColor"><use href="/svg/ui-icons.svg#lock"></use></svg>
+          <input id="register-password" type="password" name="password" autocomplete="new-password" minlength="12" maxlength="72" placeholder="Придумайте пароль" aria-describedby="register-password-hint register-password-error" required>
+        </span>
+        <p class="subtle registration-hint" id="register-password-hint">Не менее 12 символов</p>
+        <p class="error field-error" id="register-password-error"></p>
+      </div>
+      <div>
+        <label for="register-confirm">Подтверждение пароля <span class="required">*</span></label>
+        <span class="field-icon">
+          <svg class="icon" aria-hidden="true" fill="none" stroke="currentColor"><use href="/svg/ui-icons.svg#lock"></use></svg>
+          <input id="register-confirm" type="password" name="confirmPassword" autocomplete="new-password" maxlength="72" placeholder="Повторите пароль" aria-describedby="register-confirm-error" required>
+        </span>
+        <p class="error field-error" id="register-confirm-error"></p>
+      </div>
+      <div class="notice">
+        <svg class="icon" aria-hidden="true" fill="none" stroke="currentColor"><use href="/svg/ui-icons.svg#info"></use></svg>
+        <span>После регистрации тимлид сможет добавить вас в проект.</span>
+      </div>
+      <p class="error" id="register-error" role="alert"></p>
+      <button type="submit" class="primary">Зарегистрироваться</button>
+    </form>
+    <p class="login-help auth-switch">Уже есть аккаунт? <a href="/login.html">Войти</a></p>
+  </main>
+</body>
+</html>

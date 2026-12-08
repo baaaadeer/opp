@@ -8,6 +8,7 @@ let scope = 'all';
 let page = 0;
 let pageSize = 7;
 let currentUser;
+let noProjects = false;
 let memberMap = new Map();
 
 const testerTabs = [['all', 'Все'], ['createdByMe', 'Созданные мной'], ['drafts', 'Черновики']];
@@ -39,7 +40,9 @@ function renderTickets(items) {
   if (!items.length) {
     const td = rows.insertRow().insertCell();
     td.colSpan = 7;
-    td.append(emptyState('Тикетов не найдено', 'search'));
+    td.append(noProjects
+      ? emptyState('Вы пока не состоите ни в одном проекте', 'folder')
+      : emptyState('Тикетов не найдено', 'search'));
     return;
   }
   for (const ticket of items) {
@@ -182,6 +185,11 @@ async function initialize() {
   });
   try {
     const projects = await apiRequest('/api/v1/projects');
+    noProjects = projects.length === 0 && !rolePermissions(currentUser.role).lead;
+    if (noProjects) {
+      subtitle.textContent = 'Попросите тимлида добавить вас в проект, чтобы начать работу с тикетами.';
+      actions.hidden = true;
+    }
     for (const project of projects) {
       filters.elements.projectId.add(new Option(project.project_name, project.id));
       for (const member of project.members || []) memberMap.set(member.id, member);
