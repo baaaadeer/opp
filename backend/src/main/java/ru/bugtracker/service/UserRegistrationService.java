@@ -97,43 +97,19 @@ public class UserRegistrationService {
         if (currentUserId == null) {
             return false;
         }
-        List<Object[]> rows = jdbc.queryForList(
-                "SELECT id, LOWER(BTRIM(email)) FROM users",
-                Object[].class
+        Boolean occupied = jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM users WHERE lower(btrim(email)) = ? AND id <> ?)",
+                Boolean.class, normalizedEmail, currentUserId
         );
-
-        for (Object[] row : rows) {
-            String emailLower = ((String) row[1]).toLowerCase(Locale.ROOT);
-            if (emailLower.equals(normalizedEmail)) {
-                UUID userId = ((UUID) row[0]);
-                if (userId.equals(currentUserId)) {
-                    return true; // user is changing their own demo address back or keeping it
-                }
-                // someone else owns this reserved email
-                throw conflict("Этот адрес зарезервирован для демо-аккаунта");
-            }
+        if (Boolean.TRUE.equals(occupied)) {
+            throw conflict("Этот адрес зарезервирован для демо-аккаунта");
         }
         return true;
     }
 
     public void checkDemoReservationForProfile(String normalizedEmail, UUID currentUserId) {
-        if (currentUserId == null) {
-            return;
-        }
-        List<Object[]> rows = jdbc.queryForList(
-                "SELECT id, LOWER(BTRIM(email)) FROM users",
-                Object[].class
-        );
-
-        for (Object[] row : rows) {
-            String emailLower = ((String) row[1]).toLowerCase(Locale.ROOT);
-            if (emailLower.equals(normalizedEmail)) {
-                UUID ownerId = ((UUID) row[0]);
-                if (!ownerId.equals(currentUserId)) {
-                    throw conflict("Этот адрес зарезервирован для демо-аккаунта");
-                }
-                return;
-            }
+        if (currentUserId != null) {
+            canTakeReservedAddress(normalizedEmail, currentUserId);
         }
     }
 

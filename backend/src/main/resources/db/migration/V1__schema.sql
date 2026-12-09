@@ -1,7 +1,7 @@
 CREATE TABLE users (
     id            uuid         PRIMARY KEY DEFAULT gen_random_uuid(),
     name          varchar(200) NOT NULL,
-    role          varchar(20)  NOT NULL CHECK (role IN ('TEAM_LEAD', 'DEVELOPER', 'TESTER', 'SUPERUSER')),
+    role          varchar(20)  NOT NULL CHECK (role IN ('TEAM_LEAD', 'DEVELOPER', 'TESTER')),
     email         varchar(320) NOT NULL UNIQUE,
     password_hash varchar(100) NOT NULL
 );
