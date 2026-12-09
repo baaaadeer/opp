@@ -43,7 +43,7 @@ function validate() {
     reject(fields.email, 'Введите корректный адрес электронной почты.');
   }
 
-  if (!['TESTER', 'DEVELOPER'].includes(rawRole)) {
+  if (!['TESTER', 'DEVELOPER', 'TEAM_LEAD'].includes(rawRole)) {
     reject(fields.rawRole, 'Выберите роль.');
   }
 

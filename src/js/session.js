@@ -236,10 +236,6 @@ const sessionReady = (async () => {
     document.querySelectorAll('[data-permission]').forEach(node => {
       node.hidden = !permissions[node.dataset.permission];
     });
-    document.querySelectorAll('nav a[href$="projects.html"]').forEach(node => {
-      if (!document.location.pathname.endsWith('/projects.html') &&
-          !document.location.pathname.endsWith('/project.html')) node.hidden = !permissions.lead;
-    });
     renderAccount(user);
     return user;
   } catch (error) {

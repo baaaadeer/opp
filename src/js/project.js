@@ -69,12 +69,7 @@ async function renderMembers(members, project) {
   }
   memberForm.hidden = !project.canManage;
   if (project.canManage) {
-    const users = await apiRequest('/api/v1/users');
-    memberForm.elements.userId.replaceChildren(new Option('Добавить участника', ''));
-    for (const user of users.filter(user => !members.some(member => member.id === user.id))) {
-      memberForm.elements.userId.add(new Option(user.name + ' · ' + roleNames[user.role], user.id));
-    }
-    memberForm.querySelector('button').disabled = memberForm.elements.userId.options.length === 1;
+    memberForm.querySelector('button').disabled = false;
   }
 }
 
@@ -139,7 +134,7 @@ versionForm.addEventListener('submit', event => {
 memberForm.addEventListener('submit', event => {
   event.preventDefault();
   perform(memberForm.querySelector('button'), async () => {
-    await apiRequest(endpoint + '/members', 'POST', { userId: memberForm.elements.userId.value });
+    await apiRequest(endpoint + '/members', 'POST', { email: memberForm.elements.email.value.trim() });
     memberForm.reset();
   });
 });

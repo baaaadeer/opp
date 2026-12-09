@@ -32,12 +32,6 @@ public class UserRegistrationService {
         this.jdbc = jdbc;
     }
 
-    /**
-     * Create a new registered user.
-     *
-     * @param input name, email, plain-text password, desired role
-     * @return the persisted User entity (with generated id)
-     */
     @Transactional
     public User create(RegistrationInput input) {
         validate(input);
@@ -59,9 +53,6 @@ public class UserRegistrationService {
         ));
     }
 
-    // ------------------------------------------------------------------
-    // Email helpers
-    // ------------------------------------------------------------------
 
     static String normalizeEmail(String raw) {
         return raw.strip().toLowerCase(Locale.ROOT);
@@ -75,9 +66,6 @@ public class UserRegistrationService {
         return !rows.isEmpty();
     }
 
-    // ------------------------------------------------------------------
-    // Demo-reservation guard
-    // ------------------------------------------------------------------
 
     void checkDemoReservation(String normalizedEmail) {
         List<String> reserved = jdbc.queryForList(
@@ -92,7 +80,6 @@ public class UserRegistrationService {
         }
     }
 
-    // Also used by PATCH /me – allows current user to keep their own demo address
     boolean canTakeReservedAddress(String normalizedEmail, UUID currentUserId) {
         if (currentUserId == null) {
             return false;
@@ -113,12 +100,8 @@ public class UserRegistrationService {
         }
     }
 
-    // ------------------------------------------------------------------
-    // Validation
-    // ------------------------------------------------------------------
 
     private void validate(RegistrationInput input) {
-        // name
         String name = input.name();
         if (name == null || name.isBlank()) {
             throw badRequest("Укажите имя");
@@ -129,7 +112,6 @@ public class UserRegistrationService {
             throw badRequest("Имя должно быть от 1 до 200 символов");
         }
 
-        // email
         String email = input.email();
         if (email == null || email.isBlank()) {
             throw badRequest("Укажите адрес электронной почты");
@@ -142,7 +124,6 @@ public class UserRegistrationService {
             throw badRequest("Некорректный формат адреса электронной почты");
         }
 
-        // password
         String password = input.password();
         if (password == null || password.isBlank()) {
             throw badRequest("Пароль должен быть указан");
@@ -155,7 +136,6 @@ public class UserRegistrationService {
             throw badRequest("Максимальная длина пароля — 72 байт в кодировке UTF-8");
         }
 
-        // role
         User.Role role = input.role();
         if (role == null) {
             throw badRequest("Выберите роль");
@@ -167,13 +147,9 @@ public class UserRegistrationService {
     }
 
     private boolean isValidEmail(String email) {
-        // Basic RFC 5322-inspired pattern suitable for validation
         return email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
     }
 
-    // ------------------------------------------------------------------
-    // Role whitelist (reads from DB when possible, falls back to defaults)
-    // ------------------------------------------------------------------
 
     private volatile List<String> cachedRoles = null;
 
@@ -190,17 +166,13 @@ public class UserRegistrationService {
             try {
                 roles = jdbc.queryForList(REGISTRATION_ROLES_QUERY, String.class);
             } catch (Exception e) {
-                // Table doesn't exist yet (pre-migration) – fall back to built-in defaults
-                roles = List.of("TESTER", "DEVELOPER");
+                roles = List.of("TESTER", "DEVELOPER", "TEAM_LEAD");
             }
             cachedRoles = roles;
         }
         return roles;
     }
 
-    // ------------------------------------------------------------------
-    // HTTP status helpers
-    // ------------------------------------------------------------------
 
     private ResponseStatusException badRequest(String msg) {
         return new ResponseStatusException(
@@ -214,9 +186,6 @@ public class UserRegistrationService {
         );
     }
 
-    // ------------------------------------------------------------------
-    // DTO
-    // ------------------------------------------------------------------
 
     public record RegistrationInput(
             String name,

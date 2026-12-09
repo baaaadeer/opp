@@ -1,7 +1,7 @@
 function projectMemberRow(member, onRemove, leader = false) {
   const row = element('div', 'member-row');
   const identity = element('div', 'person-text');
-  identity.append(element('strong', '', member.name), element('small', '', roleNames[member.role] + (leader ? ' · руководитель' : '')));
+  identity.append(element('strong', '', member.name), element('small', '', (roleNames[member.role] || '') + (leader ? ' · руководитель' : '')));
   row.append(avatar(member.name, member.role), identity);
   if (onRemove) {
     const remove = actionButton('', 'icon-button', 'close');
@@ -28,7 +28,7 @@ async function openCreateProject(user, onCreated) {
         <div class="versions-field" id="version-chips"><input id="new-project-version" name="version" maxlength="50" placeholder="Введите версию и нажмите Enter"></div>
         <p class="subtle" style="margin-top:5px">Без версии тестировщик не сможет указать, где найден баг</p></div>
       <div><p class="field-label">Участники</p><div class="project-user-list"></div>
-        <select name="memberId" aria-label="Добавить участника"><option value="">Добавить участника</option></select>
+        <div class="inline-form"><input name="memberEmail" type="email" maxlength="320" autocomplete="off" placeholder="Email участника" aria-label="Email участника"><button type="button" data-add-member>Добавить</button></div>
         <p class="subtle" style="margin-top:8px">Вы станете руководителем проекта и будете добавлены в участники</p></div>
       <p class="error" role="alert"></p>
       <div class="dialog-actions"><button type="button" class="ghost" data-close>Отмена</button><button type="submit" class="primary">Создать проект</button></div>
@@ -42,7 +42,6 @@ async function openCreateProject(user, onCreated) {
   const chips = dialog.querySelector('#version-chips');
   const selectedVersions = new Set();
   const selectedMembers = new Map();
-  let candidates = [];
 
   function renderVersions() {
     chips.replaceChildren();
@@ -75,18 +74,21 @@ async function openCreateProject(user, onCreated) {
     for (const member of selectedMembers.values()) {
       const row = projectMemberRow(member, () => { selectedMembers.delete(member.id); renderMembers(); });
       row.classList.add('selected-member');
+      if (member.missing) {
+        row.classList.add('member-not-found');
+        row.append(element('small', 'member-error', 'Пользователь не найден'));
+      }
       list.append(row);
     }
-    form.elements.memberId.replaceChildren(new Option('Добавить участника', ''));
-    for (const candidate of candidates) {
-      if (candidate.id !== user.id && !selectedMembers.has(candidate.id)) {
-        form.elements.memberId.add(new Option(candidate.name + ' · ' + roleNames[candidate.role], candidate.id));
-      }
-    }
   }
-  form.elements.memberId.addEventListener('change', () => {
-    const candidate = candidates.find(member => member.id === form.elements.memberId.value);
-    if (candidate) selectedMembers.set(candidate.id, candidate);
+  dialog.querySelector('[data-add-member]').addEventListener('click', () => {
+    const input = form.elements.memberEmail;
+    const email = input.value.trim().toLowerCase();
+    if (!input.checkValidity() || !email) { input.reportValidity(); return; }
+    if (email === user.email?.toLowerCase()) { setError(errorNode, 'Вы уже будете добавлены как руководитель.'); return; }
+    selectedMembers.set(email, { id: email, name: email, role: '' });
+    input.value = '';
+    setError(errorNode, null);
     renderMembers();
   });
   form.addEventListener('submit', async event => {
@@ -98,17 +100,25 @@ async function openCreateProject(user, onCreated) {
     try {
       const project = await apiRequest('/api/v1/projects', 'POST', {
         name: form.elements.name.value.trim(), description: form.elements.description.value,
-        versions: [...selectedVersions], memberIds: [...selectedMembers.keys()]
+        versions: [...selectedVersions], memberEmails: [...selectedMembers.keys()]
       });
       dialog.close();
       if (onCreated) await onCreated(project);
-    } catch (error) { setError(errorNode, error); }
+    } catch (error) {
+      const match = error.message?.match(/email\s+(.+?)\s+не найден/i);
+      const missing = match ? match[1].trim().toLowerCase() : null;
+      const member = missing
+        ? selectedMembers.get(missing)
+        : [...selectedMembers.values()].find(item => !item.missing);
+      if (member) {
+        member.missing = true;
+        renderMembers();
+      }
+      setError(errorNode, error);
+    }
     finally { submit.disabled = false; }
   });
-  try {
-    candidates = await apiRequest('/api/v1/users');
-    if (dialog.open) renderMembers();
-  } catch (error) { setError(errorNode, error); }
+  renderMembers();
 }
 
 function sortVersions(versions) {

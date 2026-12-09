@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="/src/styles/catalog.css">
   <script defer src="/src/js/session.js"></script>
   <script defer src="/src/js/ticket-api.js"></script>
-  <script defer src="/src/js/projects-ui.js"></script>
+  <script defer src="/src/js/projects-ui.js?v=3"></script>
   <script defer src="/src/js/project.js"></script>
 </head>
 <body>
@@ -47,7 +47,7 @@
         <h2 id="member-title">Участники</h2>
         <ul class="member-list" id="members"></ul>
         <form id="member-form" class="inline-form" hidden>
-          <select name="userId" aria-label="Добавить участника" required><option value="">Добавить участника</option></select>
+          <input name="email" type="email" maxlength="320" autocomplete="off" placeholder="Email участника" aria-label="Email участника" required>
           <button type="submit" aria-label="Добавить участника">＋</button>
         </form>
       </aside>

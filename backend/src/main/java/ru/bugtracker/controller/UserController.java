@@ -60,7 +60,6 @@ public class UserController {
         }
         String email = update.email().strip().toLowerCase(Locale.ROOT);
 
-        // Allow a user to keep their own reserved email, but prevent taking another's
         registration.checkDemoReservationForProfile(email, user.getId());
 
         String hash = password == null || password.isEmpty()
@@ -74,10 +73,6 @@ public class UserController {
         return new Profile(user.getId(), user.getName(), user.getEmail(), user.getRole());
     }
 
-    /**
-     * Self-registration endpoint — no authentication required.
-     * Role whitelist is enforced by {@link UserRegistrationService}.
-     */
     @PostMapping("/users")
     public ResponseEntity<Profile> register(@Valid @RequestBody RegistrationRequest body,
                                             HttpServletRequest request) {

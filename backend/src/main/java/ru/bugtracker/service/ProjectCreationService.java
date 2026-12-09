@@ -24,7 +24,7 @@ public class ProjectCreationService {
 
     @Transactional
     public UUID create(UUID leaderId, String name, String description, String version,
-                       UUID memberId, List<String> versions, List<UUID> memberIds) {
+                       UUID memberId, List<String> versions, List<UUID> memberIds, List<String> memberEmails) {
         var leader = users.findById(leaderId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
         if (!leader.getRole().allows(User.Role.TEAM_LEAD)) {
@@ -44,6 +44,18 @@ public class ProjectCreationService {
         participants.add(leaderId);
         if (memberId != null) participants.add(memberId);
         if (memberIds != null) participants.addAll(memberIds);
+        if (memberEmails != null) {
+            for (String email : memberEmails) {
+                if (email == null || email.isBlank()) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Укажите email участника");
+                }
+                UUID participant = users.findByNormalizedEmail(email)
+                        .map(User::getId)
+                        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                                "Пользователь с email " + email + " не найден"));
+                participants.add(participant);
+            }
+        }
         if (participants.contains(null) || participants.size() > 100
                 || users.findAllById(participants).size() != participants.size()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown project member");

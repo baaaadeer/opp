@@ -47,7 +47,7 @@ public class ProjectController {
     public ResponseEntity<CreatedProject> createProject(@Valid @RequestBody NewProject input,
                                                        HttpServletRequest request) {
         UUID id = creation.create(access.currentUserId(request), input.name(), input.description(),
-                input.version(), input.memberId(), input.versions(), input.memberIds());
+                input.version(), input.memberId(), input.versions(), input.memberIds(), input.memberEmails());
         return ResponseEntity.created(URI.create("/api/v1/projects/" + id)).body(new CreatedProject(id));
     }
 
@@ -129,11 +129,14 @@ public class ProjectController {
     public void addMember(@PathVariable UUID projectId, @RequestBody MemberInput input,
                           HttpServletRequest request) {
         lockManagedProject(projectId, request);
-        if (input.userId() == null || !users.existsById(input.userId())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        if (input.email() == null || input.email().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Укажите email участника");
         }
+        UUID userId = users.findByNormalizedEmail(input.email())
+                .map(User::getId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Пользователь с таким email не найден"));
         db.update("INSERT INTO project_members(project_id,user_id) VALUES (?,?) ON CONFLICT DO NOTHING",
-                projectId, input.userId());
+                projectId, userId);
     }
 
     @DeleteMapping("/{projectId}/members/{userId}")
@@ -210,11 +213,12 @@ public class ProjectController {
 
     public record NewProject(@NotBlank @Size(max = 200) String name, String description,
                              @Size(max = 50) String version, UUID memberId,
-                             @Size(max = 100) List<String> versions, @Size(max = 100) List<UUID> memberIds) {}
+                             @Size(max = 100) List<String> versions, @Size(max = 100) List<UUID> memberIds,
+                             @Size(max = 100) List<String> memberEmails) {}
     public record CreatedProject(UUID id) {}
     public record ProjectEdit(@NotBlank @Size(max = 200) String name, String description) {}
     public record VersionInput(String number) {}
-    public record MemberInput(UUID userId) {}
+    public record MemberInput(String email) {}
     public record ProjectSummary(String id, String project_name, String description, UUID teamLeadId,
                                  List<Member> members, List<Version> versions, Map<String, Long> statusCounts) {}
     public record ProjectDetails(UUID id, String name, String description, UUID teamLeadId, String teamLeadName,
