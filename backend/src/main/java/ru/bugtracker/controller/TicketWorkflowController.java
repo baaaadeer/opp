@@ -147,7 +147,7 @@ public class TicketWorkflowController {
                 if ("OPEN".equals(status)) {
                     requireRole(actor, User.Role.DEVELOPER);
                     if (assignee != null && !actor.equals(assignee) && !role(actor).managesAllRoles()) forbidden();
-                    if (assignee == null) assignee = actor;
+                    assignee = actor;
                 } else if ("IN_REVIEW".equals(status)) {
                     requireRole(actor, User.Role.TESTER);
                     reviewFix(projectId, number, assignee, actor, "REJECTED", input.reviewComment(), files);
@@ -257,7 +257,7 @@ public class TicketWorkflowController {
         }
         db.update("""
                 UPDATE tickets SET title=?, description=?, steps_to_reproduce=?, expected_result=?, status=?,
-                priority=?, version_number=?, assignee_id=?, deadline=?, planning_reason=?, reassignment_reason=NULL
+                priority=?, version_number=?, assignee_id=?, deadline=?, planning_reason=?
                 WHERE project_id=? AND number=?
                 """, title, input.description() == null ? "" : input.description(), input.steps(),
                 input.expectedResult(), title.isEmpty() ? "DRAFT" : "OPEN",

@@ -97,7 +97,7 @@ function editProject() {
   dialog.innerHTML = `
     <div class="dialog-heading"><h2 id="edit-project-title">Редактировать проект</h2><button type="button" class="icon-button" data-close aria-label="Закрыть">×</button></div>
     <form class="stack">
-      <label>Название <span class="required">*</span><input name="name" maxlength="200" required></label>
+      <label>Название <span class="required">*</span><input name="name" maxlength="50" required></label>
       <label>Описание<textarea name="description"></textarea></label>
       <p class="error" role="alert"></p>
       <div class="dialog-actions"><button type="button" data-close class="ghost">Отмена</button><button type="submit" class="primary">Сохранить</button></div>

@@ -62,6 +62,21 @@ function assigneePicker(label, onChange = () => {}, allowEmpty = true) {
     search.focus();
   });
   search.addEventListener('input', renderOptions);
+  search.addEventListener('keydown', event => {
+  if (event.key !== 'Enter') return;
+
+  event.preventDefault();
+
+  const query = search.value.toLocaleLowerCase('ru').trim();
+
+  const candidates = members.filter(member =>
+    member.name.toLocaleLowerCase('ru').includes(query)
+  );
+
+  if (candidates.length === 1) {
+    select(candidates[0]);
+  }
+});
   node.addEventListener('keydown', event => {
     if (event.key === 'Escape' && !menu.hidden) {
       event.preventDefault();

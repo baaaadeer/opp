@@ -168,7 +168,12 @@ async function initialize() {
     actions.append(createTicket);
   }
   for (const [name, options] of Object.entries({status: statusNames, priority: priorityNames})) {
-    for (const [value, label] of Object.entries(options)) filters.elements[name].add(new Option(label, value));
+    for (const [value, label] of Object.entries(options)) {
+      
+      if (name === 'status' && value === 'DRAFT') continue;
+      filters.elements[name].add(new Option(label, value));
+
+    }
   }
   filters.addEventListener('submit', event => { event.preventDefault(); page = 0; loadTickets(); });
   let searchTimer;

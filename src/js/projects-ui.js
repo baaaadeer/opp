@@ -22,7 +22,7 @@ async function openCreateProject(user, onCreated) {
     <div class="dialog-heading"><h2 id="create-project-title">Внести проект</h2>
       <button class="icon-button" type="button" data-close aria-label="Закрыть">×</button></div>
     <form class="stack">
-      <label>Название <span class="required">*</span><input name="name" maxlength="200" required placeholder="Название проекта"></label>
+      <label>Название <span class="required">*</span><input name="name" maxlength="50" required placeholder="Название проекта"></label>
       <label>Описание <span class="subtle">(необязательно)</span><textarea name="description" rows="3"></textarea></label>
       <div><label for="new-project-version">Версии <span class="required">*</span></label>
         <div class="versions-field" id="version-chips"><input id="new-project-version" name="version" maxlength="50" placeholder="Введите версию и нажмите Enter"></div>

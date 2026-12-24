@@ -121,7 +121,7 @@ async function apiRequest(url, method = 'GET', data) {
       413: 'Слишком большой файл или объём загрузки.'
     };
     let problem;
-    try { problem = await response.json(); } catch {}
+    try { problem = await response.json(); } catch { }
     const error = new Error(problem?.message && problem.message !== 'No message available'
       ? problem.message : messages[response.status] || 'Не удалось выполнить запрос (' + response.status + ').');
     error.status = response.status;
@@ -140,11 +140,34 @@ function wireDialog(dialog) {
   dialog.querySelectorAll('[data-close]').forEach(button => {
     button.addEventListener('click', () => dialog.close());
   });
-  dialog.addEventListener('click', event => {
-    if (event.target !== dialog) return;
+
+  let startedOutside = false;
+
+  function isOutside(event) {
     const rect = dialog.getBoundingClientRect();
-    if (event.clientX < rect.left || event.clientX > rect.right ||
-        event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+
+    return event.target === dialog && (
+      event.clientX < rect.left ||
+      event.clientX > rect.right ||
+      event.clientY < rect.top ||
+      event.clientY > rect.bottom
+    );
+  }
+
+  dialog.addEventListener('pointerdown', event => {
+    startedOutside = event.button === 0 && isOutside(event);
+  });
+
+  dialog.addEventListener('click', event => {
+    if (startedOutside && isOutside(event)) {
+      dialog.close();
+    }
+
+    startedOutside = false;
+  });
+
+  dialog.addEventListener('pointercancel', () => {
+    startedOutside = false;
   });
 }
 
@@ -218,7 +241,7 @@ function showProfile(user) {
   }
   const identity = dialog.querySelector('.profile-identity');
   const name = element('div');
-  name.append(element('strong', '', user.name), element('br'), badge(roleNames[user.role], 'role-' + user.role.toLowerCase().replaceAll('_','-'), false));
+  name.append(element('strong', '', user.name), element('br'), badge(roleNames[user.role], 'role-' + user.role.toLowerCase().replaceAll('_', '-'), false));
   identity.replaceChildren(avatar(user.name, user.role, 'lg'), name);
   const form = dialog.querySelector('form');
   form.elements.name.value = user.name;
